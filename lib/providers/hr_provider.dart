@@ -29,7 +29,7 @@ class HrProvider extends ChangeNotifier {
   String selectedMonthKey =
       DateFormat('yyyy-MM', 'en_US').format(DateTime.now());
 
-  String companyName = 'HR Pulse Co.';
+  String companyName = 'HR Things';
   String currencySymbol = '\$';
   ThemeMode themeMode = ThemeMode.light;
   String languageCode = 'en';
@@ -66,7 +66,7 @@ class HrProvider extends ChangeNotifier {
       notifyListeners();
 
       final settings = await _db.getSettings();
-      companyName = settings['company_name'] ?? 'HR Pulse Co.';
+      companyName = settings['company_name'] ?? 'HR Things';
       currencySymbol = settings['currency_symbol'] ?? '\$';
       themeMode =
           (settings['theme_mode'] == 'dark') ? ThemeMode.dark : ThemeMode.light;

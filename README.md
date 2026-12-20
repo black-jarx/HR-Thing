@@ -1,4 +1,4 @@
-# HR Pulse — Native Flutter HR Dashboard
+# HR Things — Native Flutter HR Dashboard
 
 A modern, responsive, cross-platform HR management app built with **Flutter**, **Material 3**, **Material Symbols Icons**, and local **SQLite** storage (`sqflite` on mobile + `sqflite_common_ffi` on Windows/Linux/macOS desktop).
 

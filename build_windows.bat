@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 echo ============================================================
-echo   HR Pulse Dashboard - Windows 64-bit EXE Builder
+echo   HR Things - Windows 64-bit EXE Builder
 echo ============================================================
 echo.
 

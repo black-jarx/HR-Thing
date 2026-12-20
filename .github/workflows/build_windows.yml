@@ -1,4 +1,4 @@
-name: Build Windows 64-bit EXE
+name: Build Windows 64-bit EXE (HR Things)
 
 on:
   push:
@@ -36,6 +36,12 @@ jobs:
             flutter create --platforms=windows .
             Remove-Item -Path "test\widget_test.dart" -ErrorAction SilentlyContinue
           }
+          if (Test-Path "assets\images\app_icon.ico") {
+            Copy-Item -Path "assets\images\app_icon.ico" -Destination "windows\runner\resources\app_icon.ico" -Force
+          }
+          if (Test-Path "windows\runner\main.cpp") {
+            (Get-Content "windows\runner\main.cpp") -replace 'L"hr_pulse_app"', 'L"HR Things"' | Set-Content "windows\runner\main.cpp"
+          }
 
       - name: Install dependencies
         run: flutter pub get
@@ -50,11 +56,11 @@ jobs:
       - name: Package Windows x64 release folder
         shell: pwsh
         run: |
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "hr_pulse_app_windows_x64.zip" -Force
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "HR_Things_windows_x64.zip" -Force
 
       - name: Upload Windows x64 EXE artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hr_pulse_app-windows-x64
-          path: hr_pulse_app_windows_x64.zip
+          name: HR-Things-windows-x64
+          path: HR_Things_windows_x64.zip
           retention-days: 30

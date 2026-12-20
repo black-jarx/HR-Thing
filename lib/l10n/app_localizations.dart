@@ -85,8 +85,8 @@ class AppLocalizations {
 
   static const Map<String, String> _en = {
     // App & Nav
-    'app_title': 'HR Pulse Dashboard',
-    'hr_dashboard': 'HR Dashboard',
+    'app_title': 'HR Things',
+    'hr_dashboard': 'HR Things',
     'local_sqlite_suite': 'Local SQLite HR Suite',
     'loading_db': 'Loading local SQLite HR database...',
     'db_init_failed': 'Database initialization failed',
@@ -271,8 +271,8 @@ class AppLocalizations {
 
   static const Map<String, String> _ar = {
     // App & Nav
-    'app_title': 'لوحة تحكم الموارد البشرية',
-    'hr_dashboard': 'لوحة الموارد البشرية',
+    'app_title': 'HR Things',
+    'hr_dashboard': 'HR Things',
     'local_sqlite_suite': 'نظام الموارد البشرية المحلي (SQLite)',
     'loading_db': 'جاري تحميل قاعدة البيانات المحلية...',
     'db_init_failed': 'فشل تهيئة قاعدة البيانات',

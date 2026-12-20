@@ -135,7 +135,7 @@ class DatabaseHelper {
   Future<void> _initDefaultSettings(Database db) async {
     await db.insert(
       'settings',
-      {'key': 'company_name', 'value': 'HR Pulse Co.'},
+      {'key': 'company_name', 'value': 'HR Things'},
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
     await db.insert(

@@ -22,7 +22,7 @@ class HrPulseApp extends StatelessWidget {
       child: Consumer<HrProvider>(
         builder: (context, hr, _) {
           return MaterialApp(
-            title: 'HR Pulse Dashboard',
+            title: 'HR Things',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),

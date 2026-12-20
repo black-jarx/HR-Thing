@@ -1,5 +1,5 @@
 name: hr_pulse_app
-description: A modern, responsive native Flutter HR Dashboard for managing employees, attendance, payroll, leaves, and departments with local SQLite persistence and English/Arabic RTL support.
+description: HR Things — A modern, responsive native Flutter HR Dashboard for managing employees, attendance, payroll, leaves, and departments with local SQLite persistence and English/Arabic RTL support.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -27,3 +27,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/app_icon.png
