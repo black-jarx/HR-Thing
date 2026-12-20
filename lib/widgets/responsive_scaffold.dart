@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/hr_provider.dart';
 import '../screens/attendance_screen.dart';
 import '../screens/dashboard_screen.dart';
@@ -11,12 +12,12 @@ import '../screens/payroll_screen.dart';
 import '../screens/settings_screen.dart';
 
 class _NavItem {
-  final String label;
+  final String labelKey;
   final IconData icon;
   final IconData selectedIcon;
 
   const _NavItem({
-    required this.label,
+    required this.labelKey,
     required this.icon,
     required this.selectedIcon,
   });
@@ -34,32 +35,32 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
 
   static const _items = [
     _NavItem(
-      label: 'Dashboard',
+      labelKey: 'nav_dashboard',
       icon: Symbols.dashboard,
       selectedIcon: Symbols.dashboard,
     ),
     _NavItem(
-      label: 'Employees',
+      labelKey: 'nav_employees',
       icon: Symbols.group,
       selectedIcon: Symbols.group,
     ),
     _NavItem(
-      label: 'Attendance',
+      labelKey: 'nav_attendance',
       icon: Symbols.event_available,
       selectedIcon: Symbols.event_available,
     ),
     _NavItem(
-      label: 'Payroll',
+      labelKey: 'nav_payroll',
       icon: Symbols.payments,
       selectedIcon: Symbols.payments,
     ),
     _NavItem(
-      label: 'Leaves',
+      labelKey: 'nav_leaves',
       icon: Symbols.beach_access,
       selectedIcon: Symbols.beach_access,
     ),
     _NavItem(
-      label: 'Settings',
+      labelKey: 'nav_settings',
       icon: Symbols.settings,
       selectedIcon: Symbols.settings,
     ),
@@ -72,20 +73,21 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
     final isTablet = width >= 650 && width < 900;
 
     if (hr.isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Loading local SQLite HR database...'),
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(s.t('loading_db')),
             ],
           ),
         ),
@@ -102,15 +104,14 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
               children: [
                 Icon(Symbols.warning, size: 48, color: theme.colorScheme.error),
                 const SizedBox(height: 12),
-                Text('Database initialization failed',
-                    style: theme.textTheme.titleLarge),
+                Text(s.t('db_init_failed'), style: theme.textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(hr.errorMessage!, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: hr.init,
                   icon: const Icon(Symbols.refresh),
-                  label: const Text('Retry'),
+                  label: Text(s.t('retry')),
                 ),
               ],
             ),
@@ -131,7 +132,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
     final content = AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
       child: KeyedSubtree(
-        key: ValueKey(_selectedIndex),
+        key: ValueKey('$_selectedIndex-${hr.languageCode}'),
         child: screens[_selectedIndex],
       ),
     );
@@ -142,7 +143,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
           children: [
             NavigationRail(
               extended: isDesktop,
-              minExtendedWidth: 228,
+              minExtendedWidth: 232,
               backgroundColor: theme.colorScheme.surface,
               selectedIndex: _selectedIndex,
               onDestinationSelected: _navigateTo,
@@ -181,7 +182,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              'HR Dashboard',
+                              s.t('hr_dashboard'),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -200,8 +201,8 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: IconButton(
                       tooltip: hr.themeMode == ThemeMode.dark
-                          ? 'Switch to light mode'
-                          : 'Switch to dark mode',
+                          ? s.t('switch_to_light')
+                          : s.t('switch_to_dark'),
                       onPressed: hr.toggleTheme,
                       icon: Icon(
                         hr.themeMode == ThemeMode.dark
@@ -217,7 +218,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                     (item) => NavigationRailDestination(
                       icon: Icon(item.icon),
                       selectedIcon: Icon(item.selectedIcon, fill: 1),
-                      label: Text(item.label),
+                      label: Text(s.t(item.labelKey)),
                     ),
                   )
                   .toList(),
@@ -237,12 +238,12 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _items[_selectedIndex].label,
+          s.t(_items[_selectedIndex].labelKey),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: s.t('nav_settings'),
             onPressed: () => _navigateTo(5),
             icon: Icon(
               Symbols.settings,
@@ -250,7 +251,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
             ),
           ),
           IconButton(
-            tooltip: 'Toggle theme',
+            tooltip: s.t('toggle_theme'),
             onPressed: hr.toggleTheme,
             icon: Icon(
               hr.themeMode == ThemeMode.dark
@@ -272,7 +273,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
               (item) => NavigationDestination(
                 icon: Icon(item.icon),
                 selectedIcon: Icon(item.selectedIcon, fill: 1),
-                label: item.label,
+                label: s.t(item.labelKey),
               ),
             )
             .toList(),
@@ -297,9 +298,9 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const Text(
-                    'Local SQLite HR Suite',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  Text(
+                    s.t('local_sqlite_suite'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
               ),
@@ -307,7 +308,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold> {
             for (var i = 0; i < _items.length; i++)
               ListTile(
                 leading: Icon(_items[i].icon),
-                title: Text(_items[i].label),
+                title: Text(s.t(_items[i].labelKey)),
                 selected: _selectedIndex == i,
                 onTap: () {
                   Navigator.pop(context);

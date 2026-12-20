@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/attendance.dart';
 import '../models/employee.dart';
 import '../providers/hr_provider.dart';
@@ -31,6 +31,7 @@ class AttendanceScreen extends StatelessWidget {
     HrProvider hr,
     Employee emp,
     AttendanceRecord? current,
+    AppLocalizations s,
   ) async {
     final inCtrl = TextEditingController(text: current?.checkIn ?? '09:00');
     final outCtrl = TextEditingController(text: current?.checkOut ?? '17:00');
@@ -41,7 +42,7 @@ class AttendanceScreen extends StatelessWidget {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text('Log Presence — ${emp.fullName}'),
+          title: Text('${s.t('log_presence')} — ${emp.fullName}'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Column(
@@ -49,9 +50,10 @@ class AttendanceScreen extends StatelessWidget {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: selectedStatus,
-                  decoration: const InputDecoration(labelText: 'Status'),
+                  decoration: InputDecoration(labelText: s.t('status')),
                   items: _statuses
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .map((st) => DropdownMenuItem(
+                          value: st, child: Text(s.trStatus(st))))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => selectedStatus = v);
@@ -63,9 +65,9 @@ class AttendanceScreen extends StatelessWidget {
                     Expanded(
                       child: TextField(
                         controller: inCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Check-In (HH:mm)',
-                          prefixIcon: Icon(Symbols.login),
+                        decoration: InputDecoration(
+                          labelText: s.t('check_in'),
+                          prefixIcon: const Icon(Symbols.login),
                         ),
                       ),
                     ),
@@ -73,9 +75,9 @@ class AttendanceScreen extends StatelessWidget {
                     Expanded(
                       child: TextField(
                         controller: outCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Check-Out (HH:mm)',
-                          prefixIcon: Icon(Symbols.logout),
+                        decoration: InputDecoration(
+                          labelText: s.t('check_out'),
+                          prefixIcon: const Icon(Symbols.logout),
                         ),
                       ),
                     ),
@@ -84,8 +86,8 @@ class AttendanceScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 TextField(
                   controller: noteCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Note (optional)',
+                  decoration: InputDecoration(
+                    labelText: s.t('note_optional'),
                   ),
                 ),
               ],
@@ -94,7 +96,7 @@ class AttendanceScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(s.t('cancel')),
             ),
             FilledButton.icon(
               onPressed: () async {
@@ -110,7 +112,7 @@ class AttendanceScreen extends StatelessWidget {
                 if (context.mounted) Navigator.pop(context);
               },
               icon: const Icon(Symbols.save, size: 18),
-              label: const Text('Save'),
+              label: Text(s.t('save')),
             ),
           ],
         ),
@@ -121,6 +123,7 @@ class AttendanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final activeEmployees =
@@ -141,14 +144,14 @@ class AttendanceScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Presence & Attendance',
+                    s.t('attendance_title'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
                   Text(
-                    DateFormat('EEEE, MMMM d, yyyy').format(hr.selectedDate),
+                    hr.formatReadableDate(hr.selectedDate),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -163,7 +166,7 @@ class AttendanceScreen extends StatelessWidget {
                     onPressed: () => hr.setAttendanceDate(
                         hr.selectedDate.subtract(const Duration(days: 1))),
                     icon: const Icon(Symbols.chevron_left, size: 18),
-                    label: const Text('Prev'),
+                    label: Text(s.t('prev')),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _pickDate(context, hr),
@@ -174,12 +177,13 @@ class AttendanceScreen extends StatelessWidget {
                     onPressed: () => hr.setAttendanceDate(
                         hr.selectedDate.add(const Duration(days: 1))),
                     icon: const Icon(Symbols.chevron_right, size: 18),
-                    label: const Text('Next'),
+                    label: Text(s.t('next')),
                   ),
                   FilledButton.icon(
-                    onPressed: hr.markAllPresent,
+                    onPressed:
+                        activeEmployees.isEmpty ? null : hr.markAllPresent,
                     icon: const Icon(Symbols.done_all, size: 18),
-                    label: const Text('Mark All Present'),
+                    label: Text(s.t('mark_all_present')),
                   ),
                 ],
               ),
@@ -187,122 +191,157 @@ class AttendanceScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // Summary chips
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: [
-              _SummaryChip('Present', hr.attendanceForSelectedDate
-                  .where((a) => a.status == 'Present')
-                  .length, AppTheme.successGreen),
-              _SummaryChip('Remote', hr.remoteCount, AppTheme.infoBlue),
-              _SummaryChip('Late', hr.lateCount, AppTheme.warningAmber),
-              _SummaryChip('On Leave', hr.onLeaveCount, AppTheme.violet),
-              _SummaryChip('Absent', hr.absentCount, AppTheme.dangerRed),
+              _SummaryChip(
+                s.trStatus('Present'),
+                hr.attendanceForSelectedDate
+                    .where((a) => a.status == 'Present')
+                    .length,
+                AppTheme.successGreen,
+              ),
+              _SummaryChip(
+                s.trStatus('Remote'),
+                hr.remoteCount,
+                AppTheme.infoBlue,
+              ),
+              _SummaryChip(
+                s.trStatus('Late'),
+                hr.lateCount,
+                AppTheme.warningAmber,
+              ),
+              _SummaryChip(
+                s.trStatus('On Leave'),
+                hr.onLeaveCount,
+                AppTheme.violet,
+              ),
+              _SummaryChip(
+                s.trStatus('Absent'),
+                hr.absentCount,
+                AppTheme.dangerRed,
+              ),
             ],
           ),
           const SizedBox(height: 16),
 
-          Card(
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: activeEmployees.length,
-              separatorBuilder: (_, __) => const Divider(),
-              itemBuilder: (context, index) {
-                final emp = activeEmployees[index];
-                final rec = emp.id != null
-                    ? hr.attendanceForEmployee(emp.id!)
-                    : null;
-                final currentStatus = rec?.status ?? 'Unmarked';
-
-                return Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+          if (activeEmployees.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(36),
+                child: Center(
+                  child: Column(
                     children: [
-                      SizedBox(
-                        width: 240,
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: theme.colorScheme.primary
-                                  .withValues(alpha: 0.12),
-                              child: Text(
-                                emp.initials,
-                                style: TextStyle(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
+                      const Icon(Symbols.event_available, size: 42),
+                      const SizedBox(height: 10),
+                      Text(s.t('no_active_employees')),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            Card(
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: activeEmployees.length,
+                separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (context, index) {
+                  final emp = activeEmployees[index];
+                  final rec = emp.id != null
+                      ? hr.attendanceForEmployee(emp.id!)
+                      : null;
+                  final currentStatus = rec?.status ?? 'Unmarked';
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 240,
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 18,
+                                backgroundColor: theme.colorScheme.primary
+                                    .withValues(alpha: 0.12),
+                                child: Text(
+                                  emp.initials,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    emp.fullName,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w600),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    rec?.checkIn != null
-                                        ? 'In ${rec!.checkIn}${rec.checkOut != null ? ' • Out ${rec.checkOut}' : ''}'
-                                        : emp.department,
-                                    style: theme.textTheme.bodySmall,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      emp.fullName,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      rec?.checkIn != null
+                                          ? '${s.t('in_label')} ${rec!.checkIn}${rec.checkOut != null ? ' • ${s.t('out_label')} ${rec.checkOut}' : ''}'
+                                          : emp.department,
+                                      style: theme.textTheme.bodySmall,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            for (final status in _statuses)
+                              ChoiceChip(
+                                label: Text(
+                                  s.trStatus(status),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                selected: currentStatus == status,
+                                selectedColor: StatusBadge.colorFor(status)
+                                    .withValues(alpha: 0.2),
+                                onSelected: (_) async {
+                                  if (emp.id != null) {
+                                    await hr.markAttendance(
+                                      employeeId: emp.id!,
+                                      status: status,
+                                    );
+                                  }
+                                },
+                              ),
+                            IconButton(
+                              tooltip: s.t('edit_times_tooltip'),
+                              icon: const Icon(Symbols.schedule, size: 19),
+                              onPressed: () =>
+                                  _editTimes(context, hr, emp, rec, s),
                             ),
                           ],
                         ),
-                      ),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          for (final status in _statuses)
-                            ChoiceChip(
-                              label: Text(
-                                status,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              selected: currentStatus == status,
-                              selectedColor: StatusBadge.colorFor(status)
-                                  .withValues(alpha: 0.2),
-                              onSelected: (_) async {
-                                if (emp.id != null) {
-                                  await hr.markAttendance(
-                                    employeeId: emp.id!,
-                                    status: status,
-                                  );
-                                }
-                              },
-                            ),
-                          IconButton(
-                            tooltip: 'Edit check-in / check-out times',
-                            icon: const Icon(Symbols.schedule, size: 19),
-                            onPressed: () =>
-                                _editTimes(context, hr, emp, rec),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );

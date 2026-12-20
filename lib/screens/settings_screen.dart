@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/department.dart';
 import '../providers/hr_provider.dart';
 
@@ -35,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _addDepartmentDialog(
-      BuildContext context, HrProvider hr) async {
+      BuildContext context, HrProvider hr, AppLocalizations s) async {
     final nameCtrl = TextEditingController();
     final mgrCtrl = TextEditingController();
     final budgetCtrl = TextEditingController();
@@ -43,18 +44,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Add Department'),
+        title: Text(s.t('add_department')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'Department Name'),
+              decoration: InputDecoration(labelText: s.t('department_name')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: mgrCtrl,
-              decoration: const InputDecoration(labelText: 'Department Manager'),
+              decoration: InputDecoration(labelText: s.t('department_manager')),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -62,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: 'Monthly Budget (${hr.currencySymbol})',
+                labelText: '${s.t('monthly_budget')} (${hr.currencySymbol})',
               ),
             ),
           ],
@@ -70,7 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(s.t('cancel')),
           ),
           FilledButton(
             onPressed: () async {
@@ -85,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Add'),
+            child: Text(s.t('add')),
           ),
         ],
       ),
@@ -95,6 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final selectedCurrency =
@@ -108,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Departments & Settings',
+              s.t('settings_title'),
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
@@ -123,17 +125,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('General Preferences',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      s.t('general_preferences'),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
                         Expanded(
                           child: TextField(
                             controller: _companyCtrl,
-                            decoration: const InputDecoration(
-                                labelText: 'Company Name'),
+                            decoration: InputDecoration(
+                                labelText: s.t('company_name')),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -142,16 +146,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await hr.updateCompanyName(_companyCtrl.text);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Company name saved')),
+                                SnackBar(
+                                    content: Text(s.t('company_name_saved'))),
                               );
                             }
                           },
-                          child: const Text('Save'),
+                          child: Text(s.t('save')),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     Wrap(
                       spacing: 16,
                       runSpacing: 12,
@@ -160,9 +164,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SizedBox(
                           width: 220,
                           child: DropdownButtonFormField<String>(
+                            initialValue: hr.languageCode,
+                            decoration:
+                                InputDecoration(labelText: s.t('language')),
+                            items: [
+                              DropdownMenuItem(
+                                value: 'en',
+                                child: Text(s.t('lang_en')),
+                              ),
+                              DropdownMenuItem(
+                                value: 'ar',
+                                child: Text(s.t('lang_ar')),
+                              ),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) hr.setLanguage(v);
+                            },
+                          ),
+                        ),
+                        SizedBox(
+                          width: 220,
+                          child: DropdownButtonFormField<String>(
                             initialValue: selectedCurrency,
                             decoration:
-                                const InputDecoration(labelText: 'Currency'),
+                                InputDecoration(labelText: s.t('currency')),
                             items: const [
                               DropdownMenuItem(
                                   value: '\$', child: Text('USD (\$)')),
@@ -182,7 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           width: 220,
                           child: SwitchListTile.adaptive(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Dark Mode'),
+                            title: Text(s.t('dark_mode')),
                             value: hr.themeMode == ThemeMode.dark,
                             onChanged: (_) => hr.toggleTheme(),
                           ),
@@ -205,43 +230,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Departments',
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          s.t('departments'),
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                         FilledButton.icon(
-                          onPressed: () => _addDepartmentDialog(context, hr),
+                          onPressed: () =>
+                              _addDepartmentDialog(context, hr, s),
                           icon: const Icon(Symbols.add, size: 18),
-                          label: const Text('Add'),
+                          label: Text(s.t('add')),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    ...hr.departments.map((d) {
-                      final count = hr.departmentHeadcount[d.name] ?? 0;
-                      return Column(
-                        children: [
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Symbols.business),
-                            title: Text(d.name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
-                            subtitle: Text(
-                              'Manager: ${d.manager.isEmpty ? 'Unassigned' : d.manager}  •  $count staff  •  Budget: ${hr.formatMoney(d.budget)}',
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Delete department',
-                              icon: Icon(Symbols.delete,
-                                  color: theme.colorScheme.error, size: 19),
-                              onPressed: d.id == null
-                                  ? null
-                                  : () => hr.deleteDepartment(d.id!),
-                            ),
+                    if (hr.departments.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          s.t('no_departments_yet'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          const Divider(),
-                        ],
-                      );
-                    }),
+                        ),
+                      )
+                    else
+                      ...hr.departments.map((d) {
+                        final count = hr.departmentHeadcount[d.name] ?? 0;
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Symbols.business),
+                              title: Text(d.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              subtitle: Text(
+                                '${s.t('manager')}: ${d.manager.isEmpty ? s.t('unassigned') : d.manager}  •  ${hr.formatNumber(count)} ${s.t('staff')}  •  ${s.t('budget')}: ${hr.formatMoney(d.budget)}',
+                              ),
+                              trailing: IconButton(
+                                tooltip: s.t('delete_department'),
+                                icon: Icon(Symbols.delete,
+                                    color: theme.colorScheme.error, size: 19),
+                                onPressed: d.id == null
+                                    ? null
+                                    : () => hr.deleteDepartment(d.id!),
+                              ),
+                            ),
+                            const Divider(),
+                          ],
+                        );
+                      }),
                   ],
                 ),
               ),
@@ -255,9 +294,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Local SQLite Database',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      s.t('local_db_title'),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -282,43 +323,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                    content:
-                                        Text('Employees CSV saved: $path')),
+                                  content: Text(
+                                      '${s.t('employees_csv_saved')}: $path'),
+                                ),
                               );
                             }
                           },
                           icon: const Icon(Symbols.download, size: 18),
-                          label: const Text('Export Employees CSV'),
+                          label: Text(s.t('export_employees_csv')),
                         ),
                         OutlinedButton.icon(
                           onPressed: () async {
                             final confirmed = await showDialog<bool>(
                               context: context,
                               builder: (_) => AlertDialog(
-                                title: const Text('Reset Demo Data?'),
-                                content: const Text(
-                                  'This clears all current records and restores the sample HR dataset.',
-                                ),
+                                title: Text(s.t('clear_all_data_q')),
+                                content: Text(s.t('clear_all_data_msg')),
                                 actions: [
                                   TextButton(
                                     onPressed: () =>
                                         Navigator.pop(context, false),
-                                    child: const Text('Cancel'),
+                                    child: Text(s.t('cancel')),
                                   ),
                                   FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor:
+                                          theme.colorScheme.error,
+                                    ),
                                     onPressed: () =>
                                         Navigator.pop(context, true),
-                                    child: const Text('Reset'),
+                                    child: Text(s.t('clear_all_data')),
                                   ),
                                 ],
                               ),
                             );
                             if (confirmed == true) {
-                              await hr.resetDemoData();
+                              await hr.clearAllData();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content: Text(s.t('data_cleared'))),
+                                );
+                              }
                             }
                           },
-                          icon: const Icon(Symbols.refresh, size: 18),
-                          label: const Text('Reset Demo Data'),
+                          icon: Icon(Symbols.delete,
+                              size: 18, color: theme.colorScheme.error),
+                          label: Text(
+                            s.t('clear_all_data'),
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
                         ),
                       ],
                     ),

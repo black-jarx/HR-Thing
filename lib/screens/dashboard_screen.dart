@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/hr_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/kpi_card.dart';
@@ -18,6 +18,7 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 960;
@@ -40,7 +41,7 @@ class DashboardScreen extends StatelessWidget {
 
     final attendanceBars = [
       MiniBarItem(
-        label: 'Present (In-office)',
+        label: s.t('present_in_office'),
         value: hr.attendanceForSelectedDate
             .where((a) => a.status == 'Present')
             .length
@@ -48,33 +49,90 @@ class DashboardScreen extends StatelessWidget {
         color: AppTheme.successGreen,
       ),
       MiniBarItem(
-        label: 'Remote',
+        label: s.t('status_remote'),
         value: hr.remoteCount.toDouble(),
         color: AppTheme.infoBlue,
       ),
       MiniBarItem(
-        label: 'Late Arrival',
+        label: s.t('late_arrival'),
         value: hr.lateCount.toDouble(),
         color: AppTheme.warningAmber,
       ),
       MiniBarItem(
-        label: 'On Leave',
+        label: s.t('status_on_leave'),
         value: hr.onLeaveCount.toDouble(),
         color: AppTheme.violet,
       ),
       MiniBarItem(
-        label: 'Absent',
+        label: s.t('status_absent'),
         value: hr.absentCount.toDouble(),
         color: AppTheme.dangerRed,
       ),
     ];
+
+    final presenceCard = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('presence_breakdown'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            MiniBarChart(items: attendanceBars),
+          ],
+        ),
+      ),
+    );
+
+    final deptCard = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('headcount_by_dept'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (deptEntries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  s.t('no_departments_yet'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              MiniBarChart(
+                items: [
+                  for (var i = 0; i < deptEntries.length; i++)
+                    MiniBarItem(
+                      label: deptEntries[i].key,
+                      value: deptEntries[i].value.toDouble(),
+                      color: deptColors[i % deptColors.length],
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(width >= 700 ? 28 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Wrap(
             spacing: 16,
             runSpacing: 12,
@@ -85,7 +143,7 @@ class DashboardScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Overview Dashboard',
+                    s.t('dashboard_title'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.6,
@@ -93,7 +151,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${DateFormat('EEEE, MMM d, yyyy').format(hr.selectedDate)}  •  ${hr.companyName}',
+                    '${hr.formatReadableDate(hr.selectedDate)}  •  ${hr.companyName}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -107,12 +165,12 @@ class DashboardScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => onNavigate(2),
                     icon: const Icon(Symbols.event_available, size: 18),
-                    label: const Text('Attendance'),
+                    label: Text(s.t('nav_attendance')),
                   ),
                   FilledButton.icon(
                     onPressed: () => EmployeeFormDialog.show(context),
                     icon: const Icon(Symbols.add, size: 18),
-                    label: const Text('Add Employee'),
+                    label: Text(s.t('add_employee')),
                   ),
                 ],
               ),
@@ -120,7 +178,6 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          // KPI Grid
           GridView.count(
             crossAxisCount: crossAxisCount,
             shrinkWrap: true,
@@ -130,34 +187,37 @@ class DashboardScreen extends StatelessWidget {
             childAspectRatio: crossAxisCount == 1 ? 2.6 : 1.7,
             children: [
               KpiCard(
-                label: 'Total Employees',
-                value: hr.totalEmployees.toString(),
-                subtitle: '${hr.departments.length} active departments',
+                label: s.t('total_employees'),
+                value: hr.formatNumber(hr.totalEmployees),
+                subtitle:
+                    '${hr.formatNumber(hr.departments.length)} ${s.t('active_departments')}',
                 icon: Symbols.group,
                 color: AppTheme.primarySeed,
                 onTap: () => onNavigate(1),
               ),
               KpiCard(
-                label: 'Present Today',
-                value: '${hr.presentCount} / ${hr.totalEmployees}',
+                label: s.t('present_today'),
+                value:
+                    '${hr.formatNumber(hr.presentCount)} / ${hr.formatNumber(hr.totalEmployees)}',
                 subtitle:
-                    '${hr.attendanceRate.toStringAsFixed(0)}% attendance rate',
+                    '${hr.attendanceRate.toStringAsFixed(0)}% ${s.t('attendance_rate')}',
                 icon: Symbols.check_circle,
                 color: AppTheme.successGreen,
                 onTap: () => onNavigate(2),
               ),
               KpiCard(
-                label: 'Monthly Payroll',
+                label: s.t('monthly_payroll'),
                 value: hr.formatMoney(hr.monthlyPayrollTotal),
-                subtitle: 'Period: ${hr.selectedMonthKey}',
+                subtitle: '${s.t('period')}: ${hr.selectedMonthKey}',
                 icon: Symbols.account_balance_wallet,
                 color: AppTheme.accentTeal,
                 onTap: () => onNavigate(3),
               ),
               KpiCard(
-                label: 'Pending Leaves',
-                value: hr.pendingLeavesCount.toString(),
-                subtitle: '${hr.onLeaveCount} away today',
+                label: s.t('pending_leaves'),
+                value: hr.formatNumber(hr.pendingLeavesCount),
+                subtitle:
+                    '${hr.formatNumber(hr.onLeaveCount)} ${s.t('away_today')}',
                 icon: Symbols.beach_access,
                 color: AppTheme.warningAmber,
                 onTap: () => onNavigate(4),
@@ -166,114 +226,22 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          // Charts row
           if (isWide)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Today's Presence Breakdown",
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          MiniBarChart(items: attendanceBars),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                Expanded(child: presenceCard),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Headcount by Department',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          MiniBarChart(
-                            items: [
-                              for (var i = 0; i < deptEntries.length; i++)
-                                MiniBarItem(
-                                  label: deptEntries[i].key,
-                                  value: deptEntries[i].value.toDouble(),
-                                  color: deptColors[i % deptColors.length],
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                Expanded(child: deptCard),
               ],
             )
           else ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Today's Presence Breakdown",
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    MiniBarChart(items: attendanceBars),
-                  ],
-                ),
-              ),
-            ),
+            presenceCard,
             const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Headcount by Department',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    MiniBarChart(
-                      items: [
-                        for (var i = 0; i < deptEntries.length; i++)
-                          MiniBarItem(
-                            label: deptEntries[i].key,
-                            value: deptEntries[i].value.toDouble(),
-                            color: deptColors[i % deptColors.length],
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            deptCard,
           ],
           const SizedBox(height: 20),
 
-          // Recent Leave Requests & Quick Actions
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -284,7 +252,7 @@ class DashboardScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Recent Leave Requests',
+                        s.t('recent_leave_requests'),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -292,15 +260,20 @@ class DashboardScreen extends StatelessWidget {
                       TextButton.icon(
                         onPressed: () => onNavigate(4),
                         icon: const Icon(Symbols.chevron_right, size: 18),
-                        label: const Text('View all'),
+                        label: Text(s.t('view_all')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (hr.leaves.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Text('No leave requests recorded yet.'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        s.t('no_leave_requests'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     )
                   else
                     ...hr.leaves.take(4).map((leave) {
@@ -321,12 +294,12 @@ class DashboardScreen extends StatelessWidget {
                               ),
                             ),
                             title: Text(
-                              emp?.fullName ?? 'Unknown Employee',
+                              emp?.fullName ?? s.t('unknown_employee'),
                               style:
                                   const TextStyle(fontWeight: FontWeight.w600),
                             ),
                             subtitle: Text(
-                              '${leave.type} • ${leave.startDate} to ${leave.endDate} (${leave.days}d)',
+                              '${s.trLeaveType(leave.type)} • ${leave.startDate} ${s.t('to')} ${leave.endDate} (${leave.days}${s.t('days_short')})',
                             ),
                             trailing: StatusBadge(leave.status),
                           ),

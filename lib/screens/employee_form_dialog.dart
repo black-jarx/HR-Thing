@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/employee.dart';
 import '../providers/hr_provider.dart';
 
@@ -33,8 +34,8 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
   late final TextEditingController _salaryCtrl;
   late final TextEditingController _hireDateCtrl;
   late final TextEditingController _notesCtrl;
+  late final TextEditingController _deptCtrl;
 
-  late String _department;
   late String _status;
 
   static const _statuses = ['Active', 'On Leave', 'Probation', 'Terminated'];
@@ -56,13 +57,15 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
       text: e != null ? e.baseSalary.toStringAsFixed(0) : '',
     );
     _hireDateCtrl = TextEditingController(
-      text: e?.hireDate ?? DateFormat('yyyy-MM-dd').format(DateTime.now()),
+      text: e?.hireDate ??
+          DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now()),
     );
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
 
     final deptNames = hr.departments.map((d) => d.name).toList();
-    _department = e?.department ??
-        (deptNames.isNotEmpty ? deptNames.first : 'Engineering');
+    _deptCtrl = TextEditingController(
+      text: e?.department ?? (deptNames.isNotEmpty ? deptNames.first : ''),
+    );
     _status = e?.status ?? 'Active';
   }
 
@@ -76,6 +79,7 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
     _salaryCtrl.dispose();
     _hireDateCtrl.dispose();
     _notesCtrl.dispose();
+    _deptCtrl.dispose();
     super.dispose();
   }
 
@@ -88,7 +92,7 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
       lastDate: DateTime(2035),
     );
     if (picked != null) {
-      _hireDateCtrl.text = DateFormat('yyyy-MM-dd').format(picked);
+      _hireDateCtrl.text = DateFormat('yyyy-MM-dd', 'en_US').format(picked);
     }
   }
 
@@ -103,7 +107,9 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
       email: _emailCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
       role: _roleCtrl.text.trim(),
-      department: _department,
+      department: _deptCtrl.text.trim().isEmpty
+          ? 'General'
+          : _deptCtrl.text.trim(),
       baseSalary: double.tryParse(_salaryCtrl.text.trim()) ?? 0,
       hireDate: _hireDateCtrl.text.trim(),
       status: _status,
@@ -122,8 +128,11 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final deptNames = hr.departments.map((d) => d.name).toSet();
-    deptNames.add(_department);
+    if (_deptCtrl.text.isNotEmpty) {
+      deptNames.add(_deptCtrl.text);
+    }
 
     return AlertDialog(
       title: Row(
@@ -133,7 +142,11 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
             color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: 10),
-          Text(widget.employee == null ? 'Add Employee' : 'Edit Employee'),
+          Text(
+            widget.employee == null
+                ? s.t('add_employee')
+                : s.t('edit_employee'),
+          ),
         ],
       ),
       content: ConstrainedBox(
@@ -150,19 +163,20 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                       child: TextFormField(
                         controller: _codeCtrl,
                         decoration:
-                            const InputDecoration(labelText: 'Employee ID'),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                            InputDecoration(labelText: s.t('employee_id')),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? s.t('required')
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         initialValue: _status,
-                        decoration: const InputDecoration(labelText: 'Status'),
+                        decoration: InputDecoration(labelText: s.t('status')),
                         items: _statuses
-                            .map((s) =>
-                                DropdownMenuItem(value: s, child: Text(s)))
+                            .map((st) => DropdownMenuItem(
+                                value: st, child: Text(s.trStatus(st))))
                             .toList(),
                         onChanged: (v) {
                           if (v != null) setState(() => _status = v);
@@ -174,9 +188,10 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Full Name'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  decoration: InputDecoration(labelText: s.t('full_name')),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? s.t('required')
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -185,25 +200,39 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                       child: TextFormField(
                         controller: _roleCtrl,
                         decoration:
-                            const InputDecoration(labelText: 'Job Title / Role'),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                            InputDecoration(labelText: s.t('job_title')),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? s.t('required')
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _department,
-                        decoration:
-                            const InputDecoration(labelText: 'Department'),
-                        items: deptNames
-                            .map((d) =>
-                                DropdownMenuItem(value: d, child: Text(d)))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) setState(() => _department = v);
-                        },
-                      ),
+                      child: deptNames.isEmpty
+                          ? TextFormField(
+                              controller: _deptCtrl,
+                              decoration: InputDecoration(
+                                  labelText: s.t('department')),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? s.t('required')
+                                  : null,
+                            )
+                          : DropdownButtonFormField<String>(
+                              initialValue: deptNames.contains(_deptCtrl.text)
+                                  ? _deptCtrl.text
+                                  : deptNames.first,
+                              decoration: InputDecoration(
+                                  labelText: s.t('department')),
+                              items: deptNames
+                                  .map((d) => DropdownMenuItem(
+                                      value: d, child: Text(d)))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => _deptCtrl.text = v);
+                                }
+                              },
+                            ),
                     ),
                   ],
                 ),
@@ -216,12 +245,13 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Monthly Salary (${hr.currencySymbol})',
+                          labelText:
+                              '${s.t('monthly_salary')} (${hr.currencySymbol})',
                         ),
                         validator: (v) {
                           final parsed = double.tryParse(v ?? '');
                           if (parsed == null || parsed < 0) {
-                            return 'Enter valid amount';
+                            return s.t('enter_valid_amount');
                           }
                           return null;
                         },
@@ -233,9 +263,9 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                         controller: _hireDateCtrl,
                         readOnly: true,
                         onTap: _pickHireDate,
-                        decoration: const InputDecoration(
-                          labelText: 'Hire Date',
-                          suffixIcon: Icon(Symbols.calendar_month),
+                        decoration: InputDecoration(
+                          labelText: s.t('hire_date'),
+                          suffixIcon: const Icon(Symbols.calendar_month),
                         ),
                       ),
                     ),
@@ -244,21 +274,19 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _emailCtrl,
-                  decoration: const InputDecoration(labelText: 'Email Address'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  decoration: InputDecoration(labelText: s.t('email_address')),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _phoneCtrl,
-                  decoration: const InputDecoration(labelText: 'Phone Number'),
+                  decoration: InputDecoration(labelText: s.t('phone_number')),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _notesCtrl,
                   maxLines: 2,
                   decoration:
-                      const InputDecoration(labelText: 'Notes (optional)'),
+                      InputDecoration(labelText: s.t('notes_optional')),
                 ),
               ],
             ),
@@ -268,12 +296,14 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(s.t('cancel')),
         ),
         FilledButton.icon(
           onPressed: _submit,
           icon: const Icon(Symbols.save, size: 18),
-          label: Text(widget.employee == null ? 'Save Employee' : 'Update'),
+          label: Text(
+            widget.employee == null ? s.t('save_employee') : s.t('update'),
+          ),
         ),
       ],
     );

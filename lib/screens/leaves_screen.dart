@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/leave_request.dart';
 import '../providers/hr_provider.dart';
 import '../theme/app_theme.dart';
@@ -18,17 +19,23 @@ class LeavesScreen extends StatefulWidget {
 class _LeavesScreenState extends State<LeavesScreen> {
   String _statusFilter = 'All';
 
-  Future<void> _showNewLeaveDialog(BuildContext context, HrProvider hr) async {
+  Future<void> _showNewLeaveDialog(
+      BuildContext context, HrProvider hr, AppLocalizations s) async {
     final active = hr.employees.where((e) => e.status != 'Terminated').toList();
-    if (active.isEmpty) return;
+    if (active.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.t('no_employees_for_leave'))),
+      );
+      return;
+    }
 
     var selectedEmpId = active.first.id!;
     var type = 'Annual';
     final startCtrl = TextEditingController(
-      text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+      text: DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now()),
     );
     final endCtrl = TextEditingController(
-      text: DateFormat('yyyy-MM-dd')
+      text: DateFormat('yyyy-MM-dd', 'en_US')
           .format(DateTime.now().add(const Duration(days: 1))),
     );
     final reasonCtrl = TextEditingController();
@@ -37,7 +44,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('New Leave Request'),
+          title: Text(s.t('new_leave_request')),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
@@ -45,7 +52,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
               children: [
                 DropdownButtonFormField<int>(
                   initialValue: selectedEmpId,
-                  decoration: const InputDecoration(labelText: 'Employee'),
+                  decoration: InputDecoration(labelText: s.t('employee')),
                   items: active
                       .map((e) => DropdownMenuItem(
                             value: e.id,
@@ -59,7 +66,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: type,
-                  decoration: const InputDecoration(labelText: 'Leave Type'),
+                  decoration: InputDecoration(labelText: s.t('leave_type')),
                   items: const [
                     'Annual',
                     'Sick',
@@ -67,7 +74,8 @@ class _LeavesScreenState extends State<LeavesScreen> {
                     'Unpaid',
                     'Emergency',
                   ]
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .map((t) => DropdownMenuItem(
+                          value: t, child: Text(s.trLeaveType(t))))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => type = v);
@@ -80,7 +88,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                       child: TextField(
                         controller: startCtrl,
                         decoration:
-                            const InputDecoration(labelText: 'Start Date'),
+                            InputDecoration(labelText: s.t('start_date')),
                         readOnly: true,
                         onTap: () async {
                           final p = await showDatePicker(
@@ -91,7 +99,8 @@ class _LeavesScreenState extends State<LeavesScreen> {
                             lastDate: DateTime(2035),
                           );
                           if (p != null) {
-                            startCtrl.text = DateFormat('yyyy-MM-dd').format(p);
+                            startCtrl.text =
+                                DateFormat('yyyy-MM-dd', 'en_US').format(p);
                           }
                         },
                       ),
@@ -100,8 +109,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                     Expanded(
                       child: TextField(
                         controller: endCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'End Date'),
+                        decoration: InputDecoration(labelText: s.t('end_date')),
                         readOnly: true,
                         onTap: () async {
                           final p = await showDatePicker(
@@ -112,7 +120,8 @@ class _LeavesScreenState extends State<LeavesScreen> {
                             lastDate: DateTime(2035),
                           );
                           if (p != null) {
-                            endCtrl.text = DateFormat('yyyy-MM-dd').format(p);
+                            endCtrl.text =
+                                DateFormat('yyyy-MM-dd', 'en_US').format(p);
                           }
                         },
                       ),
@@ -123,7 +132,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                 TextField(
                   controller: reasonCtrl,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Reason'),
+                  decoration: InputDecoration(labelText: s.t('reason')),
                 ),
               ],
             ),
@@ -131,13 +140,13 @@ class _LeavesScreenState extends State<LeavesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(s.t('cancel')),
             ),
             FilledButton.icon(
               onPressed: () async {
-                final s = DateTime.tryParse(startCtrl.text) ?? DateTime.now();
-                final e = DateTime.tryParse(endCtrl.text) ?? s;
-                final days = (e.difference(s).inDays.abs()) + 1;
+                final st = DateTime.tryParse(startCtrl.text) ?? DateTime.now();
+                final en = DateTime.tryParse(endCtrl.text) ?? st;
+                final days = (en.difference(st).inDays.abs()) + 1;
                 await hr.addLeave(
                   LeaveRequest(
                     employeeId: selectedEmpId,
@@ -151,7 +160,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                 if (context.mounted) Navigator.pop(context);
               },
               icon: const Icon(Symbols.save, size: 18),
-              label: const Text('Submit'),
+              label: Text(s.t('submit')),
             ),
           ],
         ),
@@ -162,6 +171,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
 
@@ -184,14 +194,14 @@ class _LeavesScreenState extends State<LeavesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Leave Management',
+                    s.t('leaves_title'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
                   Text(
-                    '${hr.pendingLeavesCount} pending approval',
+                    '${hr.formatNumber(hr.pendingLeavesCount)} ${s.t('pending_approval')}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -199,9 +209,9 @@ class _LeavesScreenState extends State<LeavesScreen> {
                 ],
               ),
               FilledButton.icon(
-                onPressed: () => _showNewLeaveDialog(context, hr),
+                onPressed: () => _showNewLeaveDialog(context, hr, s),
                 icon: const Icon(Symbols.add, size: 18),
-                label: const Text('New Request'),
+                label: Text(s.t('new_request')),
               ),
             ],
           ),
@@ -211,20 +221,20 @@ class _LeavesScreenState extends State<LeavesScreen> {
             runSpacing: 8,
             children: ['All', 'Pending', 'Approved', 'Rejected']
                 .map(
-                  (s) => ChoiceChip(
-                    label: Text(s),
-                    selected: _statusFilter == s,
-                    onSelected: (_) => setState(() => _statusFilter = s),
+                  (st) => ChoiceChip(
+                    label: Text(s.trStatus(st)),
+                    selected: _statusFilter == st,
+                    onSelected: (_) => setState(() => _statusFilter = st),
                   ),
                 )
                 .toList(),
           ),
           const SizedBox(height: 16),
           if (filtered.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(36),
-                child: Center(child: Text('No leave requests found.')),
+                padding: const EdgeInsets.all(36),
+                child: Center(child: Text(s.t('no_leave_requests'))),
               ),
             )
           else
@@ -261,13 +271,13 @@ class _LeavesScreenState extends State<LeavesScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    emp?.fullName ?? 'Unknown Employee',
+                                    emp?.fullName ?? s.t('unknown_employee'),
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 15),
                                   ),
                                   Text(
-                                    '${leave.type} • ${leave.startDate} to ${leave.endDate} (${leave.days} days)',
+                                    '${s.trLeaveType(leave.type)} • ${leave.startDate} ${s.t('to')} ${leave.endDate} (${leave.days} ${s.t('days')})',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                   if (leave.reason.isNotEmpty)
@@ -290,7 +300,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                                   leave.id != null) ...[
                                 const SizedBox(width: 8),
                                 IconButton(
-                                  tooltip: 'Approve',
+                                  tooltip: s.t('approve'),
                                   icon: const Icon(
                                     Symbols.check_circle,
                                     color: AppTheme.successGreen,
@@ -299,7 +309,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                                       leave.id!, 'Approved'),
                                 ),
                                 IconButton(
-                                  tooltip: 'Reject',
+                                  tooltip: s.t('reject'),
                                   icon: const Icon(
                                     Symbols.cancel,
                                     color: AppTheme.dangerRed,
@@ -310,7 +320,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                               ],
                               if (leave.id != null)
                                 IconButton(
-                                  tooltip: 'Delete request',
+                                  tooltip: s.t('delete_request'),
                                   icon: const Icon(Symbols.delete, size: 19),
                                   onPressed: () => hr.deleteLeave(leave.id!),
                                 ),

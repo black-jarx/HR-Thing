@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -51,7 +50,7 @@ class DatabaseHelper {
       },
       onCreate: (db, version) async {
         await _createSchema(db);
-        await _seedData(db);
+        await _initDefaultSettings(db);
       },
     );
   }
@@ -133,231 +132,27 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<void> _seedData(Database db) async {
-    final now = DateTime.now();
-    final today = DateFormat('yyyy-MM-dd').format(now);
-    final yesterday =
-        DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 1)));
-    final monthKey = DateFormat('yyyy-MM').format(now);
-
-    final departments = [
-      const Department(
-          name: 'Engineering', manager: 'Tariq Al-Mansoor', budget: 45000),
-      const Department(
-          name: 'Operations', manager: 'Nadia Hassan', budget: 24000),
-      const Department(name: 'Finance', manager: 'Karim Haddad', budget: 22000),
-      const Department(
-          name: 'Human Resources', manager: 'Sara Al-Bayati', budget: 15000),
-      const Department(
-          name: 'Design & Product', manager: 'Lina Farouk', budget: 20000),
-    ];
-
-    for (final d in departments) {
-      await db.insert('departments', d.toMap());
-    }
-
-    final employees = [
-      const Employee(
-        code: 'EMP-1001',
-        fullName: 'Tariq Al-Mansoor',
-        email: 'tariq@hrpulse.local',
-        phone: '+964 770 100 2201',
-        role: 'Lead Software Engineer',
-        department: 'Engineering',
-        baseSalary: 3200,
-        hireDate: '2022-03-14',
-        status: 'Active',
-        notes: 'Backend architecture & desktop releases',
-      ),
-      const Employee(
-        code: 'EMP-1002',
-        fullName: 'Lina Farouk',
-        email: 'lina@hrpulse.local',
-        phone: '+964 770 100 2202',
-        role: 'Senior Product Designer',
-        department: 'Design & Product',
-        baseSalary: 2650,
-        hireDate: '2022-08-01',
-        status: 'Active',
-      ),
-      const Employee(
-        code: 'EMP-1003',
-        fullName: 'Nadia Hassan',
-        email: 'nadia@hrpulse.local',
-        phone: '+964 770 100 2203',
-        role: 'Operations Manager',
-        department: 'Operations',
-        baseSalary: 2800,
-        hireDate: '2021-11-10',
-        status: 'Active',
-      ),
-      const Employee(
-        code: 'EMP-1004',
-        fullName: 'Karim Haddad',
-        email: 'karim@hrpulse.local',
-        phone: '+964 770 100 2204',
-        role: 'Finance Lead',
-        department: 'Finance',
-        baseSalary: 2950,
-        hireDate: '2021-05-20',
-        status: 'Active',
-      ),
-      const Employee(
-        code: 'EMP-1005',
-        fullName: 'Sara Al-Bayati',
-        email: 'sara@hrpulse.local',
-        phone: '+964 770 100 2205',
-        role: 'HR Specialist',
-        department: 'Human Resources',
-        baseSalary: 2100,
-        hireDate: '2023-02-05',
-        status: 'Active',
-      ),
-      const Employee(
-        code: 'EMP-1006',
-        fullName: 'Omar Khalid',
-        email: 'omar@hrpulse.local',
-        phone: '+964 770 100 2206',
-        role: 'Flutter Developer',
-        department: 'Engineering',
-        baseSalary: 2400,
-        hireDate: '2023-09-12',
-        status: 'On Leave',
-      ),
-      const Employee(
-        code: 'EMP-1007',
-        fullName: 'Dina Kareem',
-        email: 'dina@hrpulse.local',
-        phone: '+964 770 100 2207',
-        role: 'Accountant',
-        department: 'Finance',
-        baseSalary: 1950,
-        hireDate: '2024-01-15',
-        status: 'Active',
-      ),
-      const Employee(
-        code: 'EMP-1008',
-        fullName: 'Yusuf Nabil',
-        email: 'yusuf@hrpulse.local',
-        phone: '+964 770 100 2208',
-        role: 'Logistics Coordinator',
-        department: 'Operations',
-        baseSalary: 1650,
-        hireDate: '2025-10-01',
-        status: 'Probation',
-      ),
-    ];
-
-    final empIds = <int>[];
-    for (final e in employees) {
-      empIds.add(await db.insert('employees', e.toMap()));
-    }
-
-    final todayStatuses = [
-      ('Present', '08:52', '17:05'),
-      ('Remote', '09:00', '17:10'),
-      ('Present', '08:45', '17:00'),
-      ('Late', '09:28', '17:30'),
-      ('Present', '08:58', '17:02'),
-      ('On Leave', null, null),
-      ('Present', '08:49', '16:58'),
-      ('Absent', null, null),
-    ];
-
-    for (var i = 0; i < empIds.length; i++) {
-      final (status, ci, co) = todayStatuses[i];
-      await db.insert(
-        'attendance',
-        AttendanceRecord(
-          employeeId: empIds[i],
-          date: today,
-          status: status,
-          checkIn: ci,
-          checkOut: co,
-        ).toMap(),
-      );
-      await db.insert(
-        'attendance',
-        AttendanceRecord(
-          employeeId: empIds[i],
-          date: yesterday,
-          status: i == 5 ? 'On Leave' : 'Present',
-          checkIn: i == 5 ? null : '08:55',
-          checkOut: i == 5 ? null : '17:00',
-        ).toMap(),
-      );
-    }
-
-    final payrollBonuses = [250.0, 150.0, 200.0, 180.0, 100.0, 0.0, 80.0, 0.0];
-    final payrollDeductions = [0.0, 0.0, 50.0, 0.0, 0.0, 120.0, 0.0, 60.0];
-    final payrollStatuses = [
-      'Paid',
-      'Paid',
-      'Approved',
-      'Approved',
-      'Pending',
-      'Pending',
-      'Pending',
-      'Pending',
-    ];
-
-    for (var i = 0; i < empIds.length; i++) {
-      await db.insert(
-        'payroll',
-        PayrollRecord(
-          employeeId: empIds[i],
-          monthKey: monthKey,
-          baseSalary: employees[i].baseSalary,
-          bonus: payrollBonuses[i],
-          deductions: payrollDeductions[i],
-          status: payrollStatuses[i],
-          paidDate: payrollStatuses[i] == 'Paid' ? today : null,
-        ).toMap(),
-      );
-    }
-
-    final leaves = [
-      LeaveRequest(
-        employeeId: empIds[5],
-        type: 'Annual',
-        startDate: today,
-        endDate:
-            DateFormat('yyyy-MM-dd').format(now.add(const Duration(days: 3))),
-        days: 4,
-        reason: 'Family travel',
-        status: 'Approved',
-      ),
-      LeaveRequest(
-        employeeId: empIds[1],
-        type: 'Remote',
-        startDate:
-            DateFormat('yyyy-MM-dd').format(now.add(const Duration(days: 2))),
-        endDate:
-            DateFormat('yyyy-MM-dd').format(now.add(const Duration(days: 4))),
-        days: 3,
-        reason: 'Working remotely from home office',
-        status: 'Pending',
-      ),
-      LeaveRequest(
-        employeeId: empIds[6],
-        type: 'Sick',
-        startDate:
-            DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 5))),
-        endDate:
-            DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 4))),
-        days: 2,
-        reason: 'Dental appointment & recovery',
-        status: 'Pending',
-      ),
-    ];
-
-    for (final l in leaves) {
-      await db.insert('leaves', l.toMap());
-    }
-
-    await db.insert('settings', {'key': 'company_name', 'value': 'HR Pulse Co.'});
-    await db.insert('settings', {'key': 'currency_symbol', 'value': '\$'});
-    await db.insert('settings', {'key': 'theme_mode', 'value': 'light'});
+  Future<void> _initDefaultSettings(Database db) async {
+    await db.insert(
+      'settings',
+      {'key': 'company_name', 'value': 'HR Pulse Co.'},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    await db.insert(
+      'settings',
+      {'key': 'currency_symbol', 'value': '\$'},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    await db.insert(
+      'settings',
+      {'key': 'theme_mode', 'value': 'light'},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    await db.insert(
+      'settings',
+      {'key': 'language', 'value': 'en'},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
   }
 
   // Settings
@@ -495,8 +290,8 @@ class DatabaseHelper {
     await db.delete('leaves', where: 'id = ?', whereArgs: [id]);
   }
 
-  // Reset database to sample seed data
-  Future<void> resetAllData() async {
+  // Clear all user records (no demo data)
+  Future<void> clearAllData() async {
     final db = await database;
     await db.transaction((txn) async {
       await txn.delete('leaves');
@@ -504,8 +299,6 @@ class DatabaseHelper {
       await txn.delete('attendance');
       await txn.delete('employees');
       await txn.delete('departments');
-      await txn.delete('settings');
     });
-    await _seedData(db);
   }
 }

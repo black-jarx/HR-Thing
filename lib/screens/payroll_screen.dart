@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/employee.dart';
 import '../models/payroll.dart';
 import '../providers/hr_provider.dart';
@@ -18,7 +19,7 @@ class PayrollScreen extends StatelessWidget {
     final year = int.tryParse(parts[0]) ?? DateTime.now().year;
     final month = int.tryParse(parts[1]) ?? DateTime.now().month;
     final next = DateTime(year, month + delta, 1);
-    hr.setPayrollMonth(DateFormat('yyyy-MM').format(next));
+    hr.setPayrollMonth(DateFormat('yyyy-MM', 'en_US').format(next));
   }
 
   Future<void> _editPayroll(
@@ -26,6 +27,7 @@ class PayrollScreen extends StatelessWidget {
     HrProvider hr,
     Employee emp,
     PayrollRecord rec,
+    AppLocalizations s,
   ) async {
     final bonusCtrl =
         TextEditingController(text: rec.bonus.toStringAsFixed(0));
@@ -39,7 +41,7 @@ class PayrollScreen extends StatelessWidget {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text('Payslip — ${emp.fullName} (${rec.monthKey})'),
+          title: Text('${s.t('payslip')} — ${emp.fullName} (${rec.monthKey})'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(
@@ -50,7 +52,7 @@ class PayrollScreen extends StatelessWidget {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Base Salary (${hr.currencySymbol})',
+                    labelText: '${s.t('base_salary')} (${hr.currencySymbol})',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -62,7 +64,7 @@ class PayrollScreen extends StatelessWidget {
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Bonus (${hr.currencySymbol})',
+                          labelText: '${s.t('bonus')} (${hr.currencySymbol})',
                         ),
                       ),
                     ),
@@ -73,7 +75,8 @@ class PayrollScreen extends StatelessWidget {
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Deductions (${hr.currencySymbol})',
+                          labelText:
+                              '${s.t('deductions')} (${hr.currencySymbol})',
                         ),
                       ),
                     ),
@@ -82,9 +85,10 @@ class PayrollScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: status,
-                  decoration: const InputDecoration(labelText: 'Status'),
+                  decoration: InputDecoration(labelText: s.t('status')),
                   items: const ['Pending', 'Approved', 'Paid']
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .map((st) => DropdownMenuItem(
+                          value: st, child: Text(s.trStatus(st))))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) setState(() => status = v);
@@ -96,7 +100,7 @@ class PayrollScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(s.t('cancel')),
             ),
             FilledButton.icon(
               onPressed: () async {
@@ -108,14 +112,15 @@ class PayrollScreen extends StatelessWidget {
                   status: status,
                   paidDate: status == 'Paid'
                       ? (rec.paidDate ??
-                          DateFormat('yyyy-MM-dd').format(DateTime.now()))
+                          DateFormat('yyyy-MM-dd', 'en_US')
+                              .format(DateTime.now()))
                       : null,
                 );
                 await hr.savePayrollRecord(updated);
                 if (context.mounted) Navigator.pop(context);
               },
               icon: const Icon(Symbols.save, size: 18),
-              label: const Text('Update Payslip'),
+              label: Text(s.t('update_payslip')),
             ),
           ],
         ),
@@ -123,17 +128,19 @@ class PayrollScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _exportCsv(BuildContext context, HrProvider hr) async {
+  Future<void> _exportCsv(
+      BuildContext context, HrProvider hr, AppLocalizations s) async {
     final path = await hr.exportPayrollCsv();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Payroll CSV exported to: $path')),
+      SnackBar(content: Text('${s.t('payroll_csv_exported')}: $path')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 880;
@@ -159,14 +166,14 @@ class PayrollScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Payroll & Salaries',
+                    s.t('payroll_title'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
                   Text(
-                    'Period: ${hr.selectedMonthKey}  •  $paidCount / ${records.length} paid',
+                    '${s.t('period')}: ${hr.selectedMonthKey}  •  ${hr.formatNumber(paidCount)} / ${hr.formatNumber(records.length)} ${s.t('paid_label')}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -180,30 +187,33 @@ class PayrollScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => _shiftMonth(hr, -1),
                     icon: const Icon(Symbols.chevron_left, size: 18),
-                    label: const Text('Prev'),
+                    label: Text(s.t('prev')),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _shiftMonth(hr, 1),
                     icon: const Icon(Symbols.chevron_right, size: 18),
-                    label: const Text('Next'),
+                    label: Text(s.t('next')),
                   ),
                   OutlinedButton.icon(
-                    onPressed:
-                        records.isEmpty ? null : () => _exportCsv(context, hr),
+                    onPressed: records.isEmpty
+                        ? null
+                        : () => _exportCsv(context, hr, s),
                     icon: const Icon(Symbols.download, size: 18),
-                    label: const Text('Export CSV'),
+                    label: Text(s.t('export_csv')),
                   ),
                   if (records.isEmpty)
                     FilledButton.icon(
-                      onPressed: hr.generateMonthlyPayroll,
+                      onPressed: hr.employees.isEmpty
+                          ? null
+                          : hr.generateMonthlyPayroll,
                       icon: const Icon(Symbols.receipt_long, size: 18),
-                      label: const Text('Generate Payroll'),
+                      label: Text(s.t('generate_payroll')),
                     )
                   else
                     FilledButton.icon(
                       onPressed: hr.markAllPayrollPaid,
                       icon: const Icon(Symbols.done_all, size: 18),
-                      label: const Text('Mark All Paid'),
+                      label: Text(s.t('mark_all_paid')),
                     ),
                 ],
               ),
@@ -224,19 +234,19 @@ class PayrollScreen extends StatelessWidget {
             childAspectRatio: width >= 960 ? 2.1 : 2.6,
             children: [
               KpiCard(
-                label: 'Total Net Payroll',
+                label: s.t('total_net_payroll'),
                 value: hr.formatMoney(totalNet),
                 icon: Symbols.payments,
                 color: AppTheme.primarySeed,
               ),
               KpiCard(
-                label: 'Total Bonuses',
+                label: s.t('total_bonuses'),
                 value: hr.formatMoney(totalBonus),
                 icon: Symbols.trending_up,
                 color: AppTheme.successGreen,
               ),
               KpiCard(
-                label: 'Total Deductions',
+                label: s.t('total_deductions'),
                 value: hr.formatMoney(totalDeductions),
                 icon: Symbols.receipt_long,
                 color: AppTheme.dangerRed,
@@ -255,14 +265,17 @@ class PayrollScreen extends StatelessWidget {
                       const Icon(Symbols.payments, size: 42),
                       const SizedBox(height: 10),
                       Text(
-                        'No payroll records for ${hr.selectedMonthKey} yet.',
+                        s.t('no_payroll_for_month'),
                         style: theme.textTheme.titleMedium,
+                        textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
                       FilledButton.icon(
-                        onPressed: hr.generateMonthlyPayroll,
+                        onPressed: hr.employees.isEmpty
+                            ? null
+                            : hr.generateMonthlyPayroll,
                         icon: const Icon(Symbols.add),
-                        label: const Text('Generate From Active Employees'),
+                        label: Text(s.t('generate_from_active')),
                       ),
                     ],
                   ),
@@ -278,26 +291,26 @@ class PayrollScreen extends StatelessWidget {
                   headingRowColor: WidgetStatePropertyAll(
                     theme.colorScheme.surfaceContainerLow,
                   ),
-                  columns: const [
-                    DataColumn(label: Text('Employee')),
-                    DataColumn(label: Text('Base'), numeric: true),
-                    DataColumn(label: Text('Bonus'), numeric: true),
-                    DataColumn(label: Text('Deductions'), numeric: true),
-                    DataColumn(label: Text('Net Salary'), numeric: true),
-                    DataColumn(label: Text('Status')),
-                    DataColumn(label: Text('Edit')),
+                  columns: [
+                    DataColumn(label: Text(s.t('employee'))),
+                    DataColumn(label: Text(s.t('base')), numeric: true),
+                    DataColumn(label: Text(s.t('bonus')), numeric: true),
+                    DataColumn(label: Text(s.t('deductions')), numeric: true),
+                    DataColumn(label: Text(s.t('net_salary')), numeric: true),
+                    DataColumn(label: Text(s.t('status'))),
+                    DataColumn(label: Text(s.t('edit'))),
                   ],
                   rows: records.map((rec) {
                     final emp = hr.employeeById(rec.employeeId);
                     if (emp == null) {
-                      return const DataRow(cells: [
-                        DataCell(Text('Unknown')),
-                        DataCell(Text('-')),
-                        DataCell(Text('-')),
-                        DataCell(Text('-')),
-                        DataCell(Text('-')),
-                        DataCell(Text('-')),
-                        DataCell(Text('-')),
+                      return DataRow(cells: [
+                        DataCell(Text(s.t('unknown'))),
+                        const DataCell(Text('-')),
+                        const DataCell(Text('-')),
+                        const DataCell(Text('-')),
+                        const DataCell(Text('-')),
+                        const DataCell(Text('-')),
+                        const DataCell(Text('-')),
                       ]);
                     }
                     return DataRow(
@@ -328,10 +341,10 @@ class PayrollScreen extends StatelessWidget {
                         )),
                         DataCell(StatusBadge(rec.status)),
                         DataCell(IconButton(
-                          tooltip: 'Edit payslip',
+                          tooltip: s.t('edit'),
                           icon: const Icon(Symbols.edit, size: 19),
                           onPressed: () =>
-                              _editPayroll(context, hr, emp, rec),
+                              _editPayroll(context, hr, emp, rec, s),
                         )),
                       ],
                     );
@@ -352,7 +365,7 @@ class PayrollScreen extends StatelessWidget {
                       title: Text(emp.fullName,
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        'Base ${hr.formatMoney(rec.baseSalary)}  •  +${hr.formatMoney(rec.bonus)}  •  -${hr.formatMoney(rec.deductions)}\nNet: ${hr.formatMoney(rec.netSalary)}',
+                        '${s.t('base')} ${hr.formatMoney(rec.baseSalary)}  •  +${hr.formatMoney(rec.bonus)}  •  -${hr.formatMoney(rec.deductions)}\n${s.t('net_salary')}: ${hr.formatMoney(rec.netSalary)}',
                       ),
                       isThreeLine: true,
                       trailing: Column(
@@ -362,9 +375,10 @@ class PayrollScreen extends StatelessWidget {
                           StatusBadge(rec.status),
                           const SizedBox(height: 6),
                           InkWell(
-                            onTap: () => _editPayroll(context, hr, emp, rec),
+                            onTap: () =>
+                                _editPayroll(context, hr, emp, rec, s),
                             child: Text(
-                              'Edit',
+                              s.t('edit'),
                               style: TextStyle(
                                 color: theme.colorScheme.primary,
                                 fontWeight: FontWeight.w600,

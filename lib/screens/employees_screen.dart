@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/employee.dart';
 import '../providers/hr_provider.dart';
 import '../widgets/status_badge.dart';
@@ -19,18 +20,19 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   String _deptFilter = 'All';
   String _statusFilter = 'All';
 
-  void _confirmDelete(BuildContext context, HrProvider hr, Employee emp) {
+  void _confirmDelete(
+      BuildContext context, HrProvider hr, Employee emp, AppLocalizations s) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Delete Employee?'),
+        title: Text(s.t('delete_employee_q')),
         content: Text(
-          'Remove ${emp.fullName} (${emp.code}) along with their attendance, payroll, and leave history?',
+          '${emp.fullName} (${emp.code})\n${s.t('delete_employee_msg')}',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(s.t('cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -42,14 +44,15 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 await hr.deleteEmployee(emp.id!);
               }
             },
-            child: const Text('Delete'),
+            child: Text(s.t('delete')),
           ),
         ],
       ),
     );
   }
 
-  void _showProfileSheet(BuildContext context, HrProvider hr, Employee emp) {
+  void _showProfileSheet(
+      BuildContext context, HrProvider hr, Employee emp, AppLocalizations s) {
     final theme = Theme.of(context);
     showDialog(
       context: context,
@@ -58,7 +61,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+              backgroundColor:
+                  theme.colorScheme.primary.withValues(alpha: 0.14),
               child: Text(
                 emp.initials,
                 style: TextStyle(
@@ -92,21 +96,22 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             children: [
               StatusBadge(emp.status),
               const SizedBox(height: 16),
-              _ProfileRow(Symbols.business, 'Department', emp.department),
-              _ProfileRow(Symbols.payments, 'Monthly Salary',
+              _ProfileRow(Symbols.business, s.t('department'), emp.department),
+              _ProfileRow(Symbols.payments, s.t('monthly_salary'),
                   hr.formatMoney(emp.baseSalary)),
-              _ProfileRow(Symbols.calendar_month, 'Hire Date', emp.hireDate),
-              _ProfileRow(Symbols.mail, 'Email', emp.email),
-              _ProfileRow(Symbols.call, 'Phone', emp.phone),
+              _ProfileRow(
+                  Symbols.calendar_month, s.t('hire_date'), emp.hireDate),
+              _ProfileRow(Symbols.mail, s.t('email'), emp.email),
+              _ProfileRow(Symbols.call, s.t('phone'), emp.phone),
               if (emp.notes != null && emp.notes!.isNotEmpty)
-                _ProfileRow(Symbols.info, 'Notes', emp.notes!),
+                _ProfileRow(Symbols.info, s.t('notes'), emp.notes!),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(s.t('close')),
           ),
           FilledButton.icon(
             onPressed: () {
@@ -114,7 +119,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               EmployeeFormDialog.show(context, employee: emp);
             },
             icon: const Icon(Symbols.edit, size: 18),
-            label: const Text('Edit'),
+            label: Text(s.t('edit')),
           ),
         ],
       ),
@@ -124,14 +129,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   @override
   Widget build(BuildContext context) {
     final hr = context.watch<HrProvider>();
+    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 880;
 
-    final deptOptions = [
-      'All',
+    final deptSet = <String>{
       ...hr.departments.map((d) => d.name),
-    ];
+      ...hr.employees.map((e) => e.department),
+    };
+    final deptOptions = ['All', ...deptSet];
 
     final filtered = hr.employees.where((e) {
       final matchesQuery = _query.isEmpty ||
@@ -160,14 +167,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Employees Directory',
+                    s.t('employees_title'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
                   Text(
-                    '${filtered.length} of ${hr.employees.length} team members',
+                    '${hr.formatNumber(filtered.length)} ${s.t('team_members_of')} ${hr.formatNumber(hr.employees.length)} ${s.t('team_members')}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -177,13 +184,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               FilledButton.icon(
                 onPressed: () => EmployeeFormDialog.show(context),
                 icon: const Icon(Symbols.add, size: 18),
-                label: const Text('Add Employee'),
+                label: Text(s.t('add_employee')),
               ),
             ],
           ),
           const SizedBox(height: 18),
 
-          // Filters bar
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -200,9 +206,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     child: TextField(
                       onChanged: (v) =>
                           setState(() => _query = v.trim().toLowerCase()),
-                      decoration: const InputDecoration(
-                        hintText: 'Search name, ID, role, dept...',
-                        prefixIcon: Icon(Symbols.search),
+                      decoration: InputDecoration(
+                        hintText: s.t('search_employees'),
+                        prefixIcon: const Icon(Symbols.search),
                       ),
                     ),
                   ),
@@ -213,10 +219,11 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           ? _deptFilter
                           : 'All',
                       decoration:
-                          const InputDecoration(labelText: 'Department'),
+                          InputDecoration(labelText: s.t('department')),
                       items: deptOptions
-                          .map(
-                              (d) => DropdownMenuItem(value: d, child: Text(d)))
+                          .map((d) => DropdownMenuItem(
+                              value: d,
+                              child: Text(d == 'All' ? s.t('all') : d)))
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setState(() => _deptFilter = v);
@@ -227,7 +234,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     width: 165,
                     child: DropdownButtonFormField<String>(
                       initialValue: _statusFilter,
-                      decoration: const InputDecoration(labelText: 'Status'),
+                      decoration: InputDecoration(labelText: s.t('status')),
                       items: const [
                         'All',
                         'Active',
@@ -235,8 +242,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         'Probation',
                         'Terminated',
                       ]
-                          .map(
-                              (s) => DropdownMenuItem(value: s, child: Text(s)))
+                          .map((st) => DropdownMenuItem(
+                              value: st, child: Text(s.trStatus(st))))
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setState(() => _statusFilter = v);
@@ -250,11 +257,30 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           const SizedBox(height: 16),
 
           if (filtered.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(36),
+                padding: const EdgeInsets.all(36),
                 child: Center(
-                  child: Text('No matching employees found.'),
+                  child: Column(
+                    children: [
+                      const Icon(Symbols.group, size: 42),
+                      const SizedBox(height: 10),
+                      Text(
+                        hr.employees.isEmpty
+                            ? s.t('no_employees_found')
+                            : s.t('no_matching_employees'),
+                        textAlign: TextAlign.center,
+                      ),
+                      if (hr.employees.isEmpty) ...[
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () => EmployeeFormDialog.show(context),
+                          icon: const Icon(Symbols.add, size: 18),
+                          label: Text(s.t('add_employee')),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             )
@@ -267,21 +293,22 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   headingRowColor: WidgetStatePropertyAll(
                     theme.colorScheme.surfaceContainerLow,
                   ),
-                  columns: const [
-                    DataColumn(label: Text('Employee')),
-                    DataColumn(label: Text('Role')),
-                    DataColumn(label: Text('Department')),
-                    DataColumn(label: Text('Salary'), numeric: true),
-                    DataColumn(label: Text('Hire Date')),
-                    DataColumn(label: Text('Status')),
-                    DataColumn(label: Text('Actions')),
+                  columns: [
+                    DataColumn(label: Text(s.t('employee'))),
+                    DataColumn(label: Text(s.t('role'))),
+                    DataColumn(label: Text(s.t('department'))),
+                    DataColumn(label: Text(s.t('salary')), numeric: true),
+                    DataColumn(label: Text(s.t('hire_date'))),
+                    DataColumn(label: Text(s.t('status'))),
+                    DataColumn(label: Text(s.t('actions'))),
                   ],
                   rows: filtered.map((emp) {
                     return DataRow(
                       cells: [
                         DataCell(
                           InkWell(
-                            onTap: () => _showProfileSheet(context, hr, emp),
+                            onTap: () =>
+                                _showProfileSheet(context, hr, emp, s),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -327,24 +354,24 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'View profile',
+                                tooltip: s.t('view_profile'),
                                 icon: const Icon(Symbols.visibility, size: 19),
                                 onPressed: () =>
-                                    _showProfileSheet(context, hr, emp),
+                                    _showProfileSheet(context, hr, emp, s),
                               ),
                               IconButton(
-                                tooltip: 'Edit',
+                                tooltip: s.t('edit'),
                                 icon: const Icon(Symbols.edit, size: 19),
                                 onPressed: () => EmployeeFormDialog.show(
                                     context,
                                     employee: emp),
                               ),
                               IconButton(
-                                tooltip: 'Delete',
+                                tooltip: s.t('delete'),
                                 icon: Icon(Symbols.delete,
                                     size: 19, color: theme.colorScheme.error),
                                 onPressed: () =>
-                                    _confirmDelete(context, hr, emp),
+                                    _confirmDelete(context, hr, emp, s),
                               ),
                             ],
                           ),
@@ -363,7 +390,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   child: Card(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
-                      onTap: () => _showProfileSheet(context, hr, emp),
+                      onTap: () => _showProfileSheet(context, hr, emp, s),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -406,7 +433,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '${emp.code}  •  ${hr.formatMoney(emp.baseSalary)}/mo',
+                                  '${emp.code}  •  ${hr.formatMoney(emp.baseSalary)}${s.t('per_month')}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -423,7 +450,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                           size: 19,
                                           color: theme.colorScheme.error),
                                       onPressed: () =>
-                                          _confirmDelete(context, hr, emp),
+                                          _confirmDelete(context, hr, emp, s),
                                     ),
                                   ],
                                 ),

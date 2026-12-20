@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/database_helper.dart';
+import '../l10n/app_localizations.dart';
 import '../models/attendance.dart';
 import '../models/department.dart';
 import '../models/employee.dart';
@@ -25,18 +26,37 @@ class HrProvider extends ChangeNotifier {
   List<LeaveRequest> leaves = [];
 
   DateTime selectedDate = DateTime.now();
-  String selectedMonthKey = DateFormat('yyyy-MM').format(DateTime.now());
+  String selectedMonthKey =
+      DateFormat('yyyy-MM', 'en_US').format(DateTime.now());
 
   String companyName = 'HR Pulse Co.';
   String currencySymbol = '\$';
   ThemeMode themeMode = ThemeMode.light;
+  String languageCode = 'en';
 
-  String get selectedDateKey => DateFormat('yyyy-MM-dd').format(selectedDate);
+  Locale get locale => Locale(languageCode);
+  bool get isArabic => languageCode == 'ar';
+
+  String get selectedDateKey =>
+      DateFormat('yyyy-MM-dd', 'en_US').format(selectedDate);
   String get databasePath => _db.databasePath;
 
+  /// Always formats numbers with English/Western digits (0-9).
   String formatMoney(double amount) {
-    final formatter = NumberFormat('#,##0.##');
+    final formatter = NumberFormat('#,##0.##', 'en_US');
     return '$currencySymbol${formatter.format(amount)}';
+  }
+
+  String formatNumber(num value) {
+    return NumberFormat('#,##0.##', 'en_US').format(value);
+  }
+
+  String formatReadableDate(DateTime date) {
+    final formatted = DateFormat(
+      'EEEE, MMM d, yyyy',
+      isArabic ? 'ar' : 'en_US',
+    ).format(date);
+    return AppLocalizations.toEnglishDigits(formatted);
   }
 
   Future<void> init() async {
@@ -50,6 +70,7 @@ class HrProvider extends ChangeNotifier {
       currencySymbol = settings['currency_symbol'] ?? '\$';
       themeMode =
           (settings['theme_mode'] == 'dark') ? ThemeMode.dark : ThemeMode.light;
+      languageCode = settings['language'] == 'ar' ? 'ar' : 'en';
 
       await _refreshAll();
     } catch (e) {
@@ -74,6 +95,14 @@ class HrProvider extends ChangeNotifier {
         themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     await _db.setSetting(
         'theme_mode', themeMode == ThemeMode.dark ? 'dark' : 'light');
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String code) async {
+    final normalized = code == 'ar' ? 'ar' : 'en';
+    if (languageCode == normalized) return;
+    languageCode = normalized;
+    await _db.setSetting('language', normalized);
     notifyListeners();
   }
 
@@ -164,7 +193,7 @@ class HrProvider extends ChangeNotifier {
     String? note,
   }) async {
     final existing = attendanceForEmployee(employeeId);
-    final nowTime = DateFormat('HH:mm').format(DateTime.now());
+    final nowTime = DateFormat('HH:mm', 'en_US').format(DateTime.now());
     final resolvedIn = (status == 'Absent' || status == 'On Leave')
         ? null
         : (checkIn ?? existing?.checkIn ?? nowTime);
@@ -248,7 +277,7 @@ class HrProvider extends ChangeNotifier {
   }
 
   Future<void> markAllPayrollPaid() async {
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final today = DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
     for (final r in payrollForSelectedMonth) {
       if (r.status != 'Paid') {
         await _db.upsertPayroll(r.copyWith(status: 'Paid', paidDate: today));
@@ -369,10 +398,10 @@ class HrProvider extends ChangeNotifier {
     return value;
   }
 
-  Future<void> resetDemoData() async {
+  Future<void> clearAllData() async {
     isLoading = true;
     notifyListeners();
-    await _db.resetAllData();
+    await _db.clearAllData();
     await init();
   }
 }
